@@ -12,6 +12,7 @@ func (v *CurrencyValue) UnmarshalText(text []byte) error {
 	rawStr := strings.TrimSpace(string(text))
 	if rawStr == "" {
 		*v = 0
+
 		return nil
 	}
 
