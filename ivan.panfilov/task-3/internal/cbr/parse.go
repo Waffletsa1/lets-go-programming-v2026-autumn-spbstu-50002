@@ -31,15 +31,9 @@ func ParseXML(path string) ([]Currency, error) {
 	currencies := make([]Currency, 0, len(document.Valutes))
 
 	for _, valute := range document.Valutes {
-		charCode := strings.TrimSpace(valute.CharCode)
-
-		if valute.NumCode == 0 || charCode == "" {
-			continue
-		}
-
 		parsedCurrency := Currency{
 			NumCode:  valute.NumCode,
-			CharCode: charCode,
+			CharCode: strings.TrimSpace(valute.CharCode),
 			Value:    valute.Value,
 		}
 		currencies = append(currencies, parsedCurrency)

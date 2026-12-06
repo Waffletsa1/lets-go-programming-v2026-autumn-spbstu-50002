@@ -9,7 +9,13 @@ import (
 type CurrencyValue float64
 
 func (v *CurrencyValue) UnmarshalText(text []byte) error {
-	raw := strings.ReplaceAll(strings.TrimSpace(string(text)), ",", ".")
+	rawStr := strings.TrimSpace(string(text))
+	if rawStr == "" {
+		*v = 0
+		return nil
+	}
+
+	raw := strings.ReplaceAll(rawStr, ",", ".")
 
 	parsed, err := strconv.ParseFloat(raw, 64)
 	if err != nil {
