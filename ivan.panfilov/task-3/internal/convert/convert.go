@@ -11,7 +11,7 @@ import (
 
 const dirPermissions = 0o755
 
-func SaveJSON(path string, currencies []cbr.Currency) error {
+func SaveJSON(path string, currencies []cbr.Currency) (err error) {
 	dir := filepath.Dir(path)
 
 	if err := os.MkdirAll(dir, dirPermissions); err != nil {
@@ -24,7 +24,10 @@ func SaveJSON(path string, currencies []cbr.Currency) error {
 	}
 
 	defer func() {
-		_ = file.Close()
+		closeErr := file.Close()
+		if err == nil && closeErr != nil {
+			err = fmt.Errorf("failed to close output file: %w", closeErr)
+		}
 	}()
 
 	encoder := json.NewEncoder(file)

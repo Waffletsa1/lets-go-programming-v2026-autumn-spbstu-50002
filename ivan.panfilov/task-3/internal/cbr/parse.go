@@ -4,7 +4,6 @@ import (
 	"encoding/xml"
 	"fmt"
 	"os"
-	"strconv"
 	"strings"
 
 	"golang.org/x/net/html/charset"
@@ -34,25 +33,14 @@ func ParseXML(path string) ([]Currency, error) {
 	for _, valute := range document.Valutes {
 		charCode := strings.TrimSpace(valute.CharCode)
 
-		rawValue := strings.ReplaceAll(
-			strings.TrimSpace(valute.Value),
-			",",
-			".",
-		)
-
-		value, err := strconv.ParseFloat(rawValue, 64)
-		if err != nil {
-			return nil, fmt.Errorf(
-				"failed to parse value for %s: %w",
-				charCode,
-				err,
-			)
+		if valute.NumCode == 0 || charCode == "" {
+			continue
 		}
 
 		parsedCurrency := Currency{
 			NumCode:  valute.NumCode,
 			CharCode: charCode,
-			Value:    value,
+			Value:    valute.Value,
 		}
 		currencies = append(currencies, parsedCurrency)
 	}
