@@ -127,6 +127,7 @@ func (c *conveyer) Run(ctx context.Context) error {
 	handlers := make([]func(ctx context.Context) error, len(c.handlers))
 	copy(handlers, c.handlers)
 	channels := make([]chan string, 0, len(c.channels))
+
 	for _, ch := range c.channels {
 		channels = append(channels, ch)
 	}
@@ -135,6 +136,7 @@ func (c *conveyer) Run(ctx context.Context) error {
 	errCh := make(chan error, len(handlers))
 
 	var waitGroup sync.WaitGroup
+
 	waitGroup.Add(len(handlers))
 
 	for _, handler := range handlers {
