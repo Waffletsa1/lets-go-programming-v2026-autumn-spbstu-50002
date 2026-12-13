@@ -126,12 +126,15 @@ func (c *conveyer) Run(ctx context.Context) error {
 	c.mu.RLock()
 	handlers := make([]func(ctx context.Context) error, len(c.handlers))
 	copy(handlers, c.handlers)
+	channels := make([]chan string, 0, len(c.channels))
+	for _, ch := range c.channels {
+		channels = append(channels, ch)
+	}
 	c.mu.RUnlock()
 
 	errCh := make(chan error, len(handlers))
 
 	var waitGroup sync.WaitGroup
-
 	waitGroup.Add(len(handlers))
 
 	for _, handler := range handlers {
@@ -152,17 +155,21 @@ func (c *conveyer) Run(ctx context.Context) error {
 	case <-ctx.Done():
 	case err := <-errCh:
 		firstErr = err
+
 		cancel()
 	}
 
 	cancel()
-
 	waitGroup.Wait()
 
 	for err := range errCh {
 		if err != nil && firstErr == nil {
 			firstErr = err
 		}
+	}
+
+	for _, channel := range channels {
+		close(channel)
 	}
 
 	return firstErr
