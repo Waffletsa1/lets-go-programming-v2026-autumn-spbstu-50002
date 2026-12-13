@@ -6,13 +6,9 @@ import (
 	"sync"
 )
 
-const (
-	Undefined = "undefined"
-)
+const Undefined = "undefined"
 
-var (
-	ErrChanNotFound = errors.New("chan not found")
-)
+var ErrChanNotFound = errors.New("chan not found")
 
 type Conveyer interface {
 	RegisterDecorator(
@@ -125,6 +121,7 @@ func (c *conveyer) RegisterSeparator(
 
 func (c *conveyer) Run(ctx context.Context) error {
 	runCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
 
 	c.mu.RLock()
 	handlers := make([]func(ctx context.Context) error, len(c.handlers))
@@ -134,42 +131,36 @@ func (c *conveyer) Run(ctx context.Context) error {
 	errCh := make(chan error, len(handlers))
 
 	var waitGroup sync.WaitGroup
+
 	waitGroup.Add(len(handlers))
 
 	for _, handler := range handlers {
 		go func(h func(ctx context.Context) error) {
 			defer waitGroup.Done()
-
 			errCh <- h(runCtx)
 		}(handler)
 	}
 
-	finished := make(chan struct{})
 	go func() {
 		waitGroup.Wait()
-		close(finished)
+		close(errCh)
 	}()
 
 	var firstErr error
-	received := 0
 
 	select {
 	case <-ctx.Done():
 	case err := <-errCh:
-		received++
-		if err != nil {
-			firstErr = err
-		}
+		firstErr = err
 		cancel()
-	case <-finished:
 	}
 
 	cancel()
 
 	waitGroup.Wait()
 
-	for i := received; i < len(handlers); i++ {
-		if err := <-errCh; err != nil && firstErr == nil {
+	for err := range errCh {
+		if err != nil && firstErr == nil {
 			firstErr = err
 		}
 	}

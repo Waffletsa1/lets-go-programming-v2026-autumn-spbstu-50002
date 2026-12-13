@@ -16,13 +16,13 @@ const (
 )
 
 func main() {
-	c := conveyer.New(bufferSize)
+	pipeline := conveyer.New(bufferSize)
 
-	c.RegisterDecorator(handlers.PrefixDecoratorFunc, "input", "decorated")
-	c.RegisterSeparator(handlers.SeparatorFunc, "decorated", []string{"odd", "even"})
-	c.RegisterDecorator(handlers.PrefixDecoratorFunc, "odd", "oddDecorated")
-	c.RegisterDecorator(handlers.PrefixDecoratorFunc, "even", "evenDecorated")
-	c.RegisterMultiplexer(handlers.MultiplexerFunc, []string{"oddDecorated", "evenDecorated"}, "output")
+	pipeline.RegisterDecorator(handlers.PrefixDecoratorFunc, "input", "decorated")
+	pipeline.RegisterSeparator(handlers.SeparatorFunc, "decorated", []string{"odd", "even"})
+	pipeline.RegisterDecorator(handlers.PrefixDecoratorFunc, "odd", "oddDecorated")
+	pipeline.RegisterDecorator(handlers.PrefixDecoratorFunc, "even", "evenDecorated")
+	pipeline.RegisterMultiplexer(handlers.MultiplexerFunc, []string{"oddDecorated", "evenDecorated"}, "output")
 
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
@@ -31,7 +31,7 @@ func main() {
 
 	go func() {
 		for i := range numMessages {
-			if err := c.Send("input", "data "+string(rune(i))); err != nil {
+			if err := pipeline.Send("input", "data "+string(rune(i))); err != nil {
 				log.Printf("data %d", i)
 				log.Printf("send error: %v", err)
 			}
@@ -39,7 +39,7 @@ func main() {
 
 		<-pipelineDone
 
-		if err := c.Send("input", "no decorator here"); err != nil {
+		if err := pipeline.Send("input", "no decorator here"); err != nil {
 			log.Printf("send error: %v", err)
 		}
 	}()
@@ -49,7 +49,7 @@ func main() {
 
 		received := 0
 		for received < numMessages {
-			data, err := c.Recv("output")
+			data, err := pipeline.Recv("output")
 			if err != nil {
 				log.Printf("recv error: %v", err)
 
@@ -66,5 +66,5 @@ func main() {
 		}
 	}()
 
-	log.Printf("Run result: %v", c.Run(ctx))
+	log.Printf("Run result: %v", pipeline.Run(ctx))
 }

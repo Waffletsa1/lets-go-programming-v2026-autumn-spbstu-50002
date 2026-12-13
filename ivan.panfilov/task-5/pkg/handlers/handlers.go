@@ -12,9 +12,7 @@ const (
 	step            = 1
 )
 
-var (
-	ErrDecorator = errors.New("can't be decorated")
-)
+var ErrDecorator = errors.New("can't be decorated")
 
 func PrefixDecoratorFunc(ctx context.Context, input chan string, output chan string) error {
 	for {
@@ -45,6 +43,7 @@ func PrefixDecoratorFunc(ctx context.Context, input chan string, output chan str
 
 func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string) error {
 	idx := 0
+
 	for {
 		select {
 		case <-ctx.Done():
