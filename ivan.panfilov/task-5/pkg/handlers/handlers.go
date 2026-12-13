@@ -68,18 +68,23 @@ func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string
 func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan string) error {
 	for {
 		cases := make([]reflect.SelectCase, 0, len(inputs)+1)
+
 		cases = append(cases, reflect.SelectCase{
 			Dir:  reflect.SelectRecv,
 			Chan: reflect.ValueOf(ctx.Done()),
+			Send: reflect.Value{},
 		})
 
 		opened := 0
+
 		for _, ch := range inputs {
 			if ch != nil {
 				cases = append(cases, reflect.SelectCase{
 					Dir:  reflect.SelectRecv,
 					Chan: reflect.ValueOf(ch),
+					Send: reflect.Value{},
 				})
+
 				opened++
 			}
 		}

@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"fmt"
+	"log"
 	"time"
 
 	"github.com/Waffletsa1/task-5/pkg/conveyer"
@@ -12,10 +12,11 @@ import (
 const (
 	bufferSize  = 10
 	numMessages = 6
+	timeout     = 5 * time.Second
 )
 
 func main() {
-	var c conveyer.Conveyer = conveyer.New(bufferSize)
+	c := conveyer.New(bufferSize)
 
 	c.RegisterDecorator(handlers.PrefixDecoratorFunc, "input", "decorated")
 	c.RegisterSeparator(handlers.SeparatorFunc, "decorated", []string{"odd", "even"})
@@ -23,22 +24,23 @@ func main() {
 	c.RegisterDecorator(handlers.PrefixDecoratorFunc, "even", "evenDecorated")
 	c.RegisterMultiplexer(handlers.MultiplexerFunc, []string{"oddDecorated", "evenDecorated"}, "output")
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
 	pipelineDone := make(chan struct{})
 
 	go func() {
-		for i := 0; i < numMessages; i++ {
-			if err := c.Send("input", fmt.Sprintf("data %d", i)); err != nil {
-				fmt.Println("send error:", err)
+		for i := range numMessages {
+			if err := c.Send("input", "data "+string(rune(i))); err != nil {
+				log.Printf("data %d", i)
+				log.Printf("send error: %v", err)
 			}
 		}
 
 		<-pipelineDone
 
 		if err := c.Send("input", "no decorator here"); err != nil {
-			fmt.Println("send error:", err)
+			log.Printf("send error: %v", err)
 		}
 	}()
 
@@ -49,18 +51,20 @@ func main() {
 		for received < numMessages {
 			data, err := c.Recv("output")
 			if err != nil {
-				fmt.Println("recv error:", err)
+				log.Printf("recv error: %v", err)
 
 				return
 			}
+
 			if data == conveyer.Undefined {
 				return
 			}
 
-			fmt.Println(data)
+			log.Print(data)
+
 			received++
 		}
 	}()
 
-	fmt.Println("Run result:", c.Run(ctx))
+	log.Printf("Run result: %v", c.Run(ctx))
 }
